@@ -1,0 +1,18 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "Lunas",
+  "description": "USD₮ → IDRX payout agent for Indonesian textile SME supplier payments on Celo mainnet. Lunas prices a supplier invoice as a firm quote on Textile FX (Celo mainnet), refuses any quote that is stale, mis-sized or above the operator's fee policy, and pays the supplier in IDRX with the conversion tagged ERC-8021 on chain (Loops-assigned tag celo_d6824fb3bc8c). Every invoice, lunas. Status: enrolled in Loops; the ERC-8004 registration and the first tagged payout are pending, and this build sends no transaction.",
+  "image": "https://jusst01.github.io/warung-kirim/logo.png",
+  "services": [
+    {
+      "name": "web",
+      "endpoint": "https://jusst01.github.io/warung-kirim"
+    }
+  ],
+  "x402Support": false,
+  "active": false,
+  "supportedTrust": [
+    "reputation"
+  ],
+  "registrations": []
+}

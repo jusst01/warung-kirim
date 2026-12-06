@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lunas — USD₮ → IDRX payout agent on Celo</title>
+    <meta
+      name="description"
+      content="Lunas prices an Indonesian textile supplier invoice as a Textile FX quote on Celo mainnet and pays the supplier in IDRX, tagged ERC-8021. Enrolled; ERC-8004 registration and first payout pending."
+    />
+    <link rel="icon" href="logo.png" />
+    <style>
+      :root {
+        --bg: #0b1220;
+        --panel: #111a2d;
+        --line: #2b3a54;
+        --text: #e8f0ff;
+        --muted: #8ca0be;
+        --accent: #4adea4;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        padding: 48px 20px 72px;
+      }
+      main { max-width: 760px; margin: 0 auto; }
+      header { display: flex; gap: 20px; align-items: center; margin-bottom: 36px; }
+      header img { width: 72px; height: 72px; border-radius: 16px; }
+      h1 { font-size: 28px; margin: 0 0 4px; letter-spacing: -0.01em; }
+      .sub { color: var(--muted); margin: 0; }
+      .status {
+        display: inline-block;
+        margin-top: 10px;
+        padding: 3px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        font-size: 13px;
+        color: var(--accent);
+      }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 22px 24px;
+        margin-bottom: 18px;
+      }
+      h2 { font-size: 15px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 12px; }
+      ul { margin: 0; padding-left: 20px; }
+      li { margin-bottom: 8px; }
+      code { background: #0a1424; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 14px; }
+      a { color: var(--accent); }
+      .links a { display: inline-block; margin-right: 18px; }
+      footer { color: var(--muted); font-size: 14px; margin-top: 28px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="logo.png" alt="Lunas" />
+        <div>
+          <h1>Lunas</h1>
+          <p class="sub">USD₮ → IDRX payout agent for Indonesian textile SME supplier payments, on Celo mainnet. Every invoice, lunas.</p>
+          <span class="status">enrolled · ERC-8004 registration pending</span>
+        </div>
+      </header>
+
+      <section>
+        <h2>What it does</h2>
+        <ul>
+          <li>Takes a structured supplier invoice denominated in IDR and derives one RFQ intent: sell USD₮, pay IDRX, to one vetted supplier address.</li>
+          <li>Prices that intent on <a href="https://docs.textilecredit.com/">Textile FX</a> (chain 42220) and refuses the quote if it is stale, mis-sized, above the operator's fee policy, below the invoice total, or deeper than the published ladder.</li>
+          <li>Records the conversion in the transaction's ERC-8021 attribution suffix, so the swap is countable on chain.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>What it refuses</h2>
+        <ul>
+          <li>A duplicate invoice, a quote older than the invoice's own limit, or a quote that pays the supplier less than the invoice total.</li>
+          <li>Any token outside the six-token Celo allowlist, any direction other than USD-stable → local payout stable, any recipient that is a token, the registry, a Textile contract or the agent's own wallet.</li>
+          <li>Building calldata before the attribution code is assigned at enrollment.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Status</h2>
+        <ul>
+          <li>Quote, validation and refusal paths are built and unit-tested; the live preview is read-only.</li>
+          <li>Enrolled in Loops — the ERC-8021 tag <code>celo_d6824fb3bc8c</code> is assigned and configured. ERC-8004 registration, the first tagged payout and the demo are pending; no key, no funds, no transaction sent by this build.</li>
+          <li>The ERC-8004 registration file is <a href="agent.json">agent.json</a>; it stays <code>"active": false</code> and <code>"registrations": []</code> until the registration returns an id and the first payout succeeds.</li>
+        </ul>
+      </section>
+
+      <p class="links">
+        <a href="agent.json">agent.json — ERC-8004 registration file</a>
+        <a href="https://docs.textilecredit.com/">Textile FX docs</a>
+      </p>
+
+      <footer>
+        Single named supplier, single direction, no arbitrage, no self-trading, and no maker code — this agent is a payer, not a market maker.
+      </footer>
+    </main>
+  </body>
+</html>
