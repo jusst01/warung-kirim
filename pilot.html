@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lunas — Konsol Pilot</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font-family: system-ui, sans-serif; background:#0b0e14; color:#e8ecf3; margin:0; padding:16px; }
+  .wrap { max-width:640px; margin:0 auto; }
+  h1 { font-size:20px; margin:4px 0 2px; }
+  .sub { color:#9fb0c7; font-size:13px; margin-bottom:14px; }
+  .card { background:#131926; border:1px solid #24304a; border-radius:12px; padding:14px; margin-bottom:12px; }
+  .card h2 { font-size:15px; margin:0 0 8px; }
+  .card p { font-size:13px; color:#b9c6da; margin:6px 0; }
+  button { background:#f5b83d; color:#111; border:0; border-radius:10px; padding:12px 16px; font-size:15px; font-weight:700; width:100%; cursor:pointer; margin-top:8px; }
+  button:disabled { background:#3a4358; color:#8b96ab; cursor:not-allowed; }
+  button.secondary { background:#22304d; color:#dbe6f7; }
+  textarea, input { width:100%; box-sizing:border-box; background:#0b0e14; color:#e8ecf3; border:1px solid #2b3a59; border-radius:8px; padding:10px; font-family:ui-monospace, monospace; font-size:12px; margin-top:6px; }
+  .mono { font-family:ui-monospace, monospace; font-size:12px; word-break:break-all; }
+  .ok { color:#5fd68a; } .bad { color:#ff7a7a; } .warn { color:#f5b83d; }
+  .log { font-family:ui-monospace, monospace; font-size:11px; color:#9fb0c7; white-space:pre-wrap; word-break:break-all; max-height:180px; overflow:auto; }
+  .hidden { display:none; }
+  a { color:#7ab5ff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Lunas — Konsol Pilot</h1>
+  <div class="sub">Konversi USD₮ → IDRX bertanda Lunas + pembayaran ke Rafa Putra. Deadline hari ini 16:00 WIB.</div>
+
+  <div class="card">
+    <h2>Status halaman</h2>
+    <p id="selftest">Memeriksa mesin halaman…</p>
+    <p id="walletline">Wallet: belum terhubung.</p>
+    <p id="balline" class="mono"></p>
+  </div>
+
+  <div class="card">
+    <h2>Langkah 1 — Hubungkan wallet agen</h2>
+    <p>Wallet yang benar: <span class="mono">0xa436cbed0f848584e76fe32aa9e037f0c6e70741</span> di jaringan Celo. Halaman ini berhenti kalau wallet yang terhubung bukan itu.</p>
+    <button id="btn-connect">Hubungkan wallet</button>
+  </div>
+
+  <div class="card">
+    <h2>Langkah 2 — Tanda tangan bukti kontrol (TakerControl)</h2>
+    <p>Tanda tangan ini TIDAK memindahkan dana dan TIDAK menyetujui transfer apa pun. Isinya hanya membuktikan wallet ini milikmu supaya Muse bisa meminta quote firm ke Textile dari server Muse (±12 jam).</p>
+    <button id="btn-sign" disabled>Tanda tangani bukti kontrol</button>
+    <textarea id="proof-out" rows="6" readonly placeholder="Hasil tanda tangan muncul di sini"></textarea>
+    <button id="btn-copy-proof" class="secondary" disabled>Salin hasil tanda tangan</button>
+    <p>Kirim teks hasil tanda tangan itu ke Muse di WhatsApp.</p>
+  </div>
+
+  <div class="card">
+    <h2>Langkah 3 — Approve USD₮ (diisi Muse)</h2>
+    <p>Tempel <b>spender</b> dan <b>jumlah atomic</b> yang Muse kirim, lalu approve. Muse memeriksa angka ini dulu dari quote yang live.</p>
+    <input id="in-spender" placeholder="spender 0x…">
+    <input id="in-approve-amount" placeholder="jumlah atomic, mis. 1000700">
+    <p id="allowance-line" class="mono"></p>
+    <button id="btn-approve" disabled>Kirim approve</button>
+    <p id="approve-hash" class="mono"></p>
+  </div>
+
+  <div class="card">
+    <h2>Langkah 4 — Eksekusi swap bertanda Lunas</h2>
+    <p>Saat Muse bilang <b>GO</b>, tempel blob JSON quote dari Muse di sini lalu segera kirim — quote hanya hidup ±60 detik. Halaman menambahkan sendiri suffix tag <span class="mono">celo_d6824fb3bc8c</span> di ujung data sebelum mengirim.</p>
+    <textarea id="in-swap" rows="5" placeholder='{"to":"0x…","data":"0x…"}'></textarea>
+    <p id="swap-check" class="mono"></p>
+    <button id="btn-swap" disabled>Kirim swap sekarang</button>
+    <p id="swap-hash" class="mono"></p>
+  </div>
+
+  <div class="card">
+    <h2>Langkah 5 — Kirim IDRX ke Rafa Putra</h2>
+    <p><b>18.500,00 IDRX</b> ke <span class="mono">0xec34c2061aa7f45aab8d7aae98dec3353dfd425e</span> (pembayaran kerupuk). Jalankan hanya setelah swap Langkah 4 berhasil.</p>
+    <button id="btn-transfer" disabled>Kirim 18.500 IDRX ke Rafa</button>
+    <p id="transfer-hash" class="mono"></p>
+  </div>
+
+  <div class="card">
+    <h2>Log</h2>
+    <div id="log" class="log"></div>
+  </div>
+
+  <p class="sub">Jangan pernah memasukkan seed phrase atau private key di halaman mana pun. Halaman ini tidak pernah memintanya.</p>
+</div>
+
+<script>
+// ===== Keccak-256 (pure JS, verified against viem vectors) =====
+const RC=[0x0000000000000001n,0x0000000000008082n,0x800000000000808an,0x8000000080008000n,0x000000000000808bn,0x0000000080000001n,0x8000000080008081n,0x8000000000008009n,0x000000000000008an,0x0000000000000088n,0x0000000080008009n,0x000000008000000an,0x000000008000808bn,0x800000000000008bn,0x8000000000008089n,0x8000000000008003n,0x8000000000008002n,0x8000000000000080n,0x000000000000800an,0x800000008000000an,0x8000000080008081n,0x8000000000008080n,0x0000000080000001n,0x8000000080008008n];
+const R=[[0,36,3,41,18],[1,44,10,45,2],[62,6,43,15,61],[28,55,25,21,56],[27,20,39,8,14]];
+const M64=(1n<<64n)-1n;
+function rotl(x,n){return n===0n?x:((x<<n)|(x>>(64n-n)))&M64;}
+function keccakF(s){
+  for(let round=0;round<24;round++){
+    const C=[],D=[];
+    for(let x=0;x<5;x++)C[x]=s[x]^s[x+5]^s[x+10]^s[x+15]^s[x+20];
+    for(let x=0;x<5;x++)D[x]=C[(x+4)%5]^rotl(C[(x+1)%5],1n);
+    for(let x=0;x<5;x++)for(let y=0;y<5;y++)s[x+5*y]^=D[x];
+    const B=new Array(25).fill(0n);
+    for(let x=0;x<5;x++)for(let y=0;y<5;y++)B[y+5*((2*x+3*y)%5)]=rotl(s[x+5*y],BigInt(R[x][y]));
+    for(let x=0;x<5;x++)for(let y=0;y<5;y++)s[x+5*y]=B[x+5*y]^((~B[((x+1)%5)+5*y])&B[((x+2)%5)+5*y]);
+    s[0]^=RC[round];
+  }
+}
+function keccak256(bytes){
+  const rate=136; const s=new Array(25).fill(0n);
+  const padded=Array.from(bytes); padded.push(0x01);
+  while(padded.length%rate!==rate-1)padded.push(0);
+  padded.push(0x80);
+  for(let off=0;off<padded.length;off+=rate){
+    for(let i=0;i<rate;i++){ const lane=Math.floor(i/8); s[lane]^=BigInt(padded[off+i])<<(8n*BigInt(i%8)); }
+    keccakF(s);
+  }
+  const out=[];
+  for(let i=0;i<32;i++){const lane=Math.floor(i/8);out.push(Number((s[lane]>>(8n*BigInt(i%8)))&0xffn));}
+  return out;
+}
+function bytesToHex(b){return '0x'+Array.from(b).map(x=>x.toString(16).padStart(2,'0')).join('');}
+function hexToBytes(h){h=h.replace(/^0x/,'');const o=[];for(let i=0;i<h.length;i+=2)o.push(parseInt(h.substr(i,2),16));return o;}
+function keccak256Hex(bytes){return bytesToHex(keccak256(bytes));}
+
+// ===== Constants =====
+const AGENT='0xa436cbed0f848584e76fe32aa9e037f0c6e70741';
+const CHAIN_ID=42220, CHAIN_HEX='0xa4ec';
+const USDT='0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e';
+const IDRX='0x18Bc5bcC660cf2B9cE3cd51a404aFe1a0cBD3C22';
+const RAFA='0xec34c2061aa7f45aab8d7aae98dec3353dfd425e';
+const IDRX_AMOUNT=1850000n; // 18,500.00 IDRX (2 dp)
+const TAG_SUFFIX='63656c6f5f643638323466623362633863110080218021802180218021802180218021'; // celo_d6824fb3bc8c, schema 0
+
+const $=id=>document.getElementById(id);
+const logEl=$('log');
+function log(m){ logEl.textContent += m+'\n'; logEl.scrollTop=logEl.scrollHeight; }
+function pad32(hexNoPrefix){ return hexNoPrefix.toLowerCase().padStart(64,'0'); }
+let account=null;
+
+async function rpc(method, params){ return window.ethereum.request({method, params}); }
+async function call(to, data){ return rpc('eth_call',[{to, data},'latest']); }
+function balCallData(who){ return '0x70a08231'+pad32(who.replace(/^0x/,'')); }
+
+async function refreshBalances(){
+  if(!account) return;
+  try{
+    const usdt=parseInt(await call(USDT, balCallData(account)),16)/1e6;
+    const idrx=parseInt(await call(IDRX, balCallData(account)),16)/1e2;
+    const celo=parseInt(await rpc('eth_getBalance',[account,'latest']),16)/1e18;
+    $('balline').textContent='Saldo wallet agen — USD₮: '+usdt.toFixed(6)+' · IDRX: '+idrx.toFixed(2)+' · CELO: '+celo.toFixed(4);
+  }catch(e){ log('Baca saldo bermasalah: '+e.message); }
+}
+
+async function waitReceipt(hash){
+  for(let i=0;i<60;i++){
+    const r=await rpc('eth_getTransactionReceipt',[hash]);
+    if(r) return r;
+    await new Promise(res=>setTimeout(res,2000));
+  }
+  throw new Error('Receipt tidak muncul dalam 2 menit untuk '+hash);
+}
+
+// self-test
+(function(){
+  const a=keccak256Hex([]);
+  const b=keccak256Hex([0x61,0x62,0x63]);
+  if(a==='0xc5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470' && b==='0x4e03657aea45a94fc7d47ba826c8d667c0d1e6e33a64a036ec44f58fa12d6c45'){
+    $('selftest').innerHTML='<span class="ok">Mesin halaman OK</span> (uji keccak lulus).';
+    log('Self-test keccak: OK');
+  } else {
+    $('selftest').innerHTML='<span class="bad">Mesin halaman BERMASALAH</span> — jangan lanjut, lapor ke Muse.';
+    log('Self-test keccak: GAGAL');
+  }
+  if(!window.ethereum){ $('selftest').innerHTML+=' <span class="bad">Tidak ada wallet terdeteksi di browser ini.</span> Buka halaman ini dari browser yang terhubung ke wallet agen (ekstensi wallet di laptop, atau browser di dalam aplikasi wallet seperti kemarin).'; }
+})();
+
+$('btn-connect').onclick=async()=>{
+  try{
+    if(!window.ethereum) throw new Error('Tidak ada wallet di browser ini.');
+    const accs=await rpc('eth_requestAccounts',[]);
+    account=(accs[0]||'').toLowerCase();
+    const cid=parseInt(await rpc('eth_chainId',[]),16);
+    if(cid!==CHAIN_ID){
+      log('Jaringan salah ('+cid+'), meminta pindah ke Celo…');
+      try{ await rpc('wallet_switchEthereumChain',[{chainId:CHAIN_HEX}]); }
+      catch(e){
+        if(e.code===4902){ await rpc('wallet_addEthereumChain',[{chainId:CHAIN_HEX, chainName:'Celo Mainnet', nativeCurrency:{name:'CELO',symbol:'CELO',decimals:18}, rpcUrls:['https://forno.celo.org'], blockExplorerUrls:['https://celoscan.io']}]); }
+        else throw e;
+      }
+    }
+    if(account!==AGENT){
+      $('walletline').innerHTML='<span class="bad">Wallet terhubung BUKAN wallet agen:</span> <span class="mono">'+account+'</span> — berhenti, ganti ke wallet agen.';
+      log('Wallet salah: '+account);
+      return;
+    }
+    $('walletline').innerHTML='<span class="ok">Wallet agen terhubung:</span> <span class="mono">'+account+'</span>';
+    log('Terhubung sebagai wallet agen di Celo.');
+    $('btn-sign').disabled=false;
+    $('btn-approve').disabled=false;
+    $('btn-swap').disabled=false;
+    $('btn-transfer').disabled=false;
+    await refreshBalances();
+  }catch(e){ log('Hubungkan wallet bermasalah: '+(e.message||e)); }
+};
+
+$('btn-sign').onclick=async()=>{
+  try{
+    const secret=new Uint8Array(32); crypto.getRandomValues(secret);
+    const secretHex=bytesToHex(secret);
+    const nonce=keccak256Hex(secret);
+    const issuedAt=Date.now();
+    const typedData={
+      types:{
+        EIP712Domain:[{name:'name',type:'string'},{name:'version',type:'string'},{name:'chainId',type:'uint256'}],
+        TakerControl:[{name:'taker',type:'address'},{name:'chainId',type:'uint256'},{name:'nonce',type:'bytes32'},{name:'issuedAt',type:'uint256'}]
+      },
+      primaryType:'TakerControl',
+      domain:{name:'Textile Taker Control',version:'1',chainId:CHAIN_ID},
+      message:{taker:account, chainId:CHAIN_ID, nonce:nonce, issuedAt:issuedAt}
+    };
+    log('Meminta tanda tangan TakerControl…');
+    const signature=await rpc('eth_signTypedData_v4',[account, JSON.stringify(typedData)]);
+    const proof={nonce:nonce, issuedAt:issuedAt, signature:signature, nonceSecret:secretHex};
+    $('proof-out').value=JSON.stringify(proof);
+    $('btn-copy-proof').disabled=false;
+    log('Tanda tangan selesai. Salin hasilnya dan kirim ke Muse di WhatsApp.');
+  }catch(e){ log('Tanda tangan bermasalah: '+(e.message||e)); }
+};
+
+$('btn-copy-proof').onclick=async()=>{
+  try{ await navigator.clipboard.writeText($('proof-out').value); log('Hasil tanda tangan tersalin.'); }
+  catch(e){ $('proof-out').select(); document.execCommand('copy'); log('Hasil tanda tangan tersalin (mode cadangan).'); }
+};
+
+async function checkAllowance(){
+  const spender=$('in-spender').value.trim();
+  if(!/^0x[0-9a-fA-F]{40}$/.test(spender)){ $('allowance-line').textContent=''; return; }
+  try{
+    const data='0xdd62ed3e'+pad32(account.replace(/^0x/,''))+pad32(spender.replace(/^0x/,''));
+    const v=BigInt(await call(USDT, data));
+    $('allowance-line').textContent='Allowance saat ini ke spender itu: '+v.toString()+' atomic USD₮';
+  }catch(e){ $('allowance-line').textContent='Baca allowance bermasalah: '+e.message; }
+}
+$('in-spender').addEventListener('change', checkAllowance);
+
+$('btn-approve').onclick=async()=>{
+  try{
+    const spender=$('in-spender').value.trim();
+    const amount=$('in-approve-amount').value.trim();
+    if(!/^0x[0-9a-fA-F]{40}$/.test(spender)) throw new Error('Spender tidak valid.');
+    if(!/^\d+$/.test(amount)) throw new Error('Jumlah atomic tidak valid.');
+    const data='0x095ea7b3'+pad32(spender.replace(/^0x/,''))+pad32(BigInt(amount).toString(16));
+    log('Mengirim approve '+amount+' ke '+spender+' …');
+    const hash=await rpc('eth_sendTransaction',[{from:account, to:USDT, data:data, value:'0x0'}]);
+    log('Approve terkirim: '+hash+' — menunggu receipt…');
+    const r=await waitReceipt(hash);
+    if(r.status!=='0x1') throw new Error('Approve berstatus tidak sukses di chain.');
+    $('approve-hash').innerHTML='<span class="ok">Approve confirmed:</span> '+hash+'<br><a href="https://celoscan.io/tx/'+hash+'" target="_blank">Lihat di Celoscan</a>';
+    log('Approve confirmed. Beri tahu Muse.');
+    await checkAllowance(); await refreshBalances();
+  }catch(e){ log('Approve bermasalah: '+(e.message||e)); }
+};
+
+function parseSwapBlob(){
+  const raw=$('in-swap').value.trim();
+  if(!raw) return null;
+  try{
+    const j=JSON.parse(raw);
+    if(!/^0x[0-9a-fA-F]{40}$/.test(j.to||'')) return null;
+    if(!/^0x([0-9a-fA-F]{2})+$/.test(j.data||'')) return null;
+    return j;
+  }catch(e){ return null; }
+}
+$('in-swap').addEventListener('input', ()=>{
+  const j=parseSwapBlob();
+  if(!j){ $('swap-check').innerHTML='<span class="warn">Blob belum valid.</span>'; return; }
+  const hasTag=j.data.toLowerCase().endsWith(TAG_SUFFIX);
+  $('swap-check').innerHTML='Tujuan: '+j.to+' · data '+((j.data.length-2)/2)+' byte · '+(hasTag?'<span class="ok">tag Lunas SUDAH ada di blob</span>':'tag Lunas ditambahkan halaman ini saat kirim');
+});
+
+$('btn-swap').onclick=async()=>{
+  try{
+    const j=parseSwapBlob();
+    if(!j) throw new Error('Tempel blob quote dari Muse dulu (format JSON {"to","data"}).');
+    let data=j.data.toLowerCase();
+    if(!data.endsWith(TAG_SUFFIX)) data='0x'+data.replace(/^0x/,'')+TAG_SUFFIX;
+    if(!data.endsWith(TAG_SUFFIX)) throw new Error('Suffix tag tidak terpasang — berhenti.');
+    log('Mengirim swap bertanda Lunas ke '+j.to+' (data '+((data.length-2)/2)+' byte)…');
+    const hash=await rpc('eth_sendTransaction',[{from:account, to:j.to, data:data, value:'0x0'}]);
+    log('Swap terkirim: '+hash+' — menunggu receipt…');
+    const r=await waitReceipt(hash);
+    if(r.status!=='0x1') throw new Error('Swap berstatus tidak sukses di chain — JANGAN kirim IDRX dulu, lapor ke Muse.');
+    $('swap-hash').innerHTML='<span class="ok">Swap confirmed:</span> '+hash+'<br><a href="https://celoscan.io/tx/'+hash+'" target="_blank">Lihat di Celoscan</a><br>Kirim hash ini ke Muse, lalu lanjut Langkah 5.';
+    log('Swap confirmed. Lanjut Langkah 5.');
+    await refreshBalances();
+  }catch(e){ log('Swap bermasalah: '+(e.message||e)); }
+};
+
+$('btn-transfer').onclick=async()=>{
+  try{
+    const bal=BigInt(await call(IDRX, balCallData(account)));
+    if(bal < IDRX_AMOUNT) throw new Error('Saldo IDRX belum cukup: '+bal.toString()+' atomic. Swap mungkin belum masuk — tunggu dan beri tahu Muse.');
+    const data='0xa9059cbb'+pad32(RAFA.replace(/^0x/,''))+pad32(IDRX_AMOUNT.toString(16));
+    log('Mengirim 18.500,00 IDRX ke Rafa…');
+    const hash=await rpc('eth_sendTransaction',[{from:account, to:IDRX, data:data, value:'0x0'}]);
+    log('Transfer terkirim: '+hash+' — menunggu receipt…');
+    const r=await waitReceipt(hash);
+    if(r.status!=='0x1') throw new Error('Transfer berstatus tidak sukses di chain.');
+    $('transfer-hash').innerHTML='<span class="ok">Transfer confirmed:</span> '+hash+'<br><a href="https://celoscan.io/tx/'+hash+'" target="_blank">Lihat di Celoscan</a><br>Selesai — kirim hash ini ke Muse.';
+    log('Transfer confirmed. Pilot selesai dari sisi wallet.');
+    await refreshBalances();
+  }catch(e){ log('Transfer bermasalah: '+(e.message||e)); }
+};
+</script>
+</body>
+</html>
