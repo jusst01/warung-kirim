@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Lunas Checkout</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #edf1ec;
+        --surface: #ffffff;
+        --surface-2: #e3eae2;
+        --ink: #12211a;
+        --muted: #5b6f63;
+        --line: #d2ddd2;
+        --accent: #0b7a43;
+        --accent-strong: #085c32;
+        --accent-soft: #e2f2e7;
+        --amber: #9a6206;
+        --amber-bg: #fbf0d7;
+        --danger: #b3261e;
+        --danger-bg: #fbe9e7;
+        --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+        --sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c120e;
+          --surface: #151d17;
+          --surface-2: #1d2920;
+          --ink: #eaf2ec;
+          --muted: #9db3a5;
+          --line: #2a382d;
+          --accent: #2fbf71;
+          --accent-strong: #57d68f;
+          --accent-soft: #173325;
+          --amber: #e8a33d;
+          --amber-bg: #2b2110;
+          --danger: #f08a80;
+          --danger-bg: #331a17;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, input, select { font-family: inherit; }
+      button { cursor: pointer; }
+      :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 20px 18px 56px; }
+
+      /* ---------- status strip ---------- */
+      .status-strip {
+        display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center;
+        background: var(--ink); color: var(--bg);
+        border-radius: 10px; padding: 12px 16px; margin-bottom: 22px;
+        font-size: 0.86rem;
+      }
+      .status-strip strong { font-weight: 700; letter-spacing: 0.01em; }
+      .status-strip .dot { width: 8px; height: 8px; border-radius: 50%; background: #35d07f; display: inline-block; margin-right: 7px; }
+      .status-strip .sep { opacity: 0.35; }
+      .status-strip .mono { font-family: var(--mono); font-size: 0.8rem; }
+
+      /* ---------- headline ---------- */
+      .lead { max-width: 720px; margin-bottom: 26px; }
+      .lead h1 {
+        font-size: clamp(1.65rem, 4.5vw, 2.4rem);
+        line-height: 1.14; font-weight: 800; letter-spacing: -0.02em;
+        margin: 0 0 10px;
+      }
+      .lead h1 .hl { color: var(--accent); }
+      .lead p { margin: 0; color: var(--muted); font-size: 1.02rem; max-width: 60ch; }
+
+      /* ---------- layout ---------- */
+      .grid {
+        display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+        gap: 20px; align-items: start;
+      }
+      .grid > * { min-width: 0; }
+      @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 22px;
+      }
+      .card + .card { margin-top: 20px; }
+      .card-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        margin-bottom: 16px;
+      }
+      .card-head h2 { font-size: 1.05rem; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+      .chip {
+        font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+        padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+      }
+      .chip-sample { background: var(--amber-bg); color: var(--amber); }
+      .chip-live { background: var(--accent-soft); color: var(--accent-strong); }
+      .chip-lock { background: var(--surface-2); color: var(--muted); }
+
+      /* ---------- order type selector ---------- */
+      .type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+      @media (max-width: 480px) { .type-grid { grid-template-columns: 1fr; } }
+      .type-btn {
+        text-align: left; border: 2px solid var(--line); background: var(--surface);
+        border-radius: 12px; padding: 14px 16px; min-height: 64px; color: var(--ink);
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .type-btn .t-title { font-weight: 700; font-size: 0.98rem; display: block; margin-bottom: 2px; }
+      .type-btn .t-sub { font-size: 0.83rem; color: var(--muted); display: block; line-height: 1.4; }
+      .type-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+      .type-btn[aria-pressed="true"] .t-sub { color: var(--ink); }
+
+      /* ---------- order fields ---------- */
+      .field { margin-bottom: 16px; }
+      .field label { display: block; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+      .field .val { font-size: 1rem; font-weight: 600; }
+      .field .val small { display: block; font-weight: 400; color: var(--muted); font-size: 0.88rem; margin-top: 1px; }
+      .party-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; margin-bottom: 18px; }
+      @media (max-width: 480px) { .party-row { grid-template-columns: 1fr; } .party-arrow { transform: rotate(90deg); justify-self: center; } }
+      .party { background: var(--surface-2); border-radius: 10px; padding: 12px 14px; }
+      .party .role { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+      .party .name { font-weight: 700; font-size: 0.97rem; }
+      .party .meta { font-size: 0.83rem; color: var(--muted); }
+      .party-arrow { color: var(--muted); font-size: 1.2rem; text-align: center; }
+
+      .trigger-box {
+        border: 1px dashed var(--accent); border-radius: 10px;
+        padding: 13px 15px; background: var(--accent-soft);
+        font-size: 0.94rem; margin-bottom: 18px;
+      }
+      .trigger-box strong { display: block; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 3px; color: var(--accent-strong); }
+
+      .amount-input-row { display: flex; align-items: stretch; gap: 0; border: 2px solid var(--line); border-radius: 12px; overflow: hidden; }
+      .amount-input-row:focus-within { border-color: var(--accent); }
+      .amount-input-row input {
+        flex: 1; min-width: 0; border: 0; background: var(--surface); color: var(--ink);
+        font-family: var(--mono); font-size: 1.3rem; font-weight: 600;
+        padding: 12px 14px; min-height: 52px;
+      }
+      .amount-input-row input:focus { outline: none; }
+      .amount-input-row .unit {
+        display: flex; align-items: center; padding: 0 16px;
+        background: var(--surface-2); font-weight: 700; font-size: 0.9rem; letter-spacing: 0.04em;
+      }
+      .amount-note { font-size: 0.84rem; color: var(--muted); margin-top: 7px; }
+      .amount-note strong { color: var(--ink); }
+
+      /* ---------- payment panel ---------- */
+      .pay-card { position: sticky; top: 16px; }
+      @media (max-width: 860px) { .pay-card { position: static; } }
+      .quote-rows { margin: 4px 0 0; }
+      .qrow {
+        display: flex; justify-content: space-between; align-items: baseline; gap: 14px;
+        padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 0.95rem;
+      }
+      .qrow:last-child { border-bottom: 0; }
+      .qrow .k { color: var(--muted); }
+      .qrow .v { font-family: var(--mono); font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+      .qrow.total { padding-top: 13px; }
+      .qrow.total .k { color: var(--ink); font-weight: 700; font-size: 1rem; }
+      .qrow.total .v { font-size: 1.28rem; font-weight: 600; color: var(--accent-strong); }
+      .qrow .v small { display: block; font-size: 0.74rem; color: var(--muted); font-weight: 400; }
+
+      .receive-hero {
+        background: var(--accent-soft); border-radius: 12px; padding: 16px;
+        margin-bottom: 14px; text-align: left;
+      }
+      .receive-hero .k { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-strong); margin-bottom: 4px; }
+      .receive-hero .big { font-family: var(--mono); font-size: clamp(1.5rem, 5vw, 1.9rem); font-weight: 600; line-height: 1.15; }
+      .receive-hero .sub { font-size: 0.87rem; color: var(--muted); margin-top: 4px; }
+
+      .countdown { margin: 16px 0 6px; }
+      .countdown-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.86rem; margin-bottom: 7px; }
+      .countdown-top .label { color: var(--muted); font-weight: 600; }
+      .countdown-top .time { font-family: var(--mono); font-weight: 600; }
+      .countdown-top .time.low { color: var(--danger); }
+      .bar { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+      .bar-fill { height: 100%; background: var(--accent); border-radius: 999px; transition: width 1s linear; }
+      .bar-fill.low { background: var(--danger); }
+      .bar-fill.dead { background: var(--muted); }
+
+      .quote-state {
+        border-radius: 10px; padding: 12px 14px; font-size: 0.9rem; margin: 12px 0;
+        display: none;
+      }
+      .quote-state.show { display: block; }
+      .quote-state.expired { background: var(--danger-bg); color: var(--danger); }
+      .quote-state.stale { background: var(--amber-bg); color: var(--amber); }
+
+      .btn {
+        display: flex; align-items: center; justify-content: center; gap: 8px;
+        width: 100%; min-height: 52px; border-radius: 11px; border: 0;
+        font-size: 1rem; font-weight: 700; padding: 12px 18px;
+        transition: background 0.15s ease, transform 0.1s ease;
+      }
+      .btn:active { transform: scale(0.99); }
+      .btn-pay { background: var(--surface-2); color: var(--muted); cursor: not-allowed; }
+      .btn-refresh { background: var(--accent); color: #fff; margin-top: 10px; }
+      .btn-refresh:hover { background: var(--accent-strong); }
+      @media (prefers-color-scheme: dark) { .btn-refresh { color: #08130c; } .btn-refresh:hover { color: #08130c; } }
+      .pay-note { font-size: 0.85rem; color: var(--muted); margin-top: 12px; line-height: 1.5; }
+      .pay-note strong { color: var(--ink); }
+
+      /* ---------- steps ---------- */
+      .section { margin-top: 38px; }
+      .section h2 { font-size: 1.3rem; font-weight: 800; letter-spacing: -0.015em; margin: 0 0 6px; }
+      .section .lede { color: var(--muted); margin: 0 0 18px; max-width: 62ch; }
+      .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+      @media (max-width: 860px) { .steps { grid-template-columns: 1fr 1fr; } }
+      @media (max-width: 480px) { .steps { grid-template-columns: 1fr; } }
+      .step { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+      .step .num {
+        font-family: var(--mono); font-weight: 600; font-size: 0.8rem;
+        width: 30px; height: 30px; border-radius: 50%;
+        border: 2px solid var(--accent); color: var(--accent-strong);
+        display: flex; align-items: center; justify-content: center; margin-bottom: 10px;
+      }
+      .step h3 { font-size: 0.97rem; margin: 0 0 5px; font-weight: 700; }
+      .step p { margin: 0; font-size: 0.88rem; color: var(--muted); }
+
+      /* ---------- receipt ---------- */
+      .receipt-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px; align-items: start; }
+      @media (max-width: 860px) { .receipt-wrap { grid-template-columns: 1fr; } }
+      .receipt {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+        padding: 22px; font-family: var(--mono); font-size: 0.88rem;
+        box-shadow: 0 10px 28px rgba(10, 30, 18, 0.08);
+      }
+      .receipt .r-head { text-align: center; border-bottom: 2px dashed var(--line); padding-bottom: 14px; margin-bottom: 14px; }
+      .receipt .r-head .brand { font-family: var(--sans); font-weight: 800; font-size: 1.05rem; letter-spacing: 0.02em; }
+      .receipt .r-head .sub { color: var(--muted); font-size: 0.78rem; margin-top: 2px; }
+      .rrow { display: flex; justify-content: space-between; gap: 14px; padding: 5px 0; }
+      .rrow .k { color: var(--muted); }
+      .rrow .v { font-weight: 600; text-align: right; }
+      .receipt .r-foot { border-top: 2px dashed var(--line); margin-top: 14px; padding-top: 14px; }
+      .lunas-stamp {
+        display: inline-block; border: 3px solid var(--muted); color: var(--muted);
+        font-family: var(--sans); font-weight: 800; letter-spacing: 0.22em;
+        padding: 6px 18px 6px 21px; border-radius: 6px; transform: rotate(-4deg);
+        font-size: 1.05rem; opacity: 0.55;
+      }
+      .status-flow { list-style: none; margin: 0; padding: 0; }
+      .status-flow li { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 0.94rem; }
+      .status-flow li:last-child { border-bottom: 0; }
+      .status-flow .sf-dot {
+        flex: none; width: 22px; height: 22px; border-radius: 50%; margin-top: 1px;
+        border: 2px solid var(--line); display: flex; align-items: center; justify-content: center;
+        font-size: 0.7rem; color: var(--muted); font-family: var(--mono);
+      }
+      .status-flow li.done .sf-dot { border-color: var(--accent); background: var(--accent); color: #fff; }
+      .status-flow li b { display: block; font-weight: 700; }
+      .status-flow li span { color: var(--muted); font-size: 0.87rem; }
+
+      /* ---------- honesty / limits ---------- */
+      .limits { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 700px) { .limits { grid-template-columns: 1fr; } }
+      .limit-card { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; background: var(--surface); }
+      .limit-card h3 { margin: 0 0 6px; font-size: 0.98rem; font-weight: 700; }
+      .limit-card p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+
+      footer { margin-top: 44px; border-top: 1px solid var(--line); padding-top: 18px; font-size: 0.84rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 20px; justify-content: space-between; }
+      footer .mono { font-family: var(--mono); font-size: 0.78rem; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <div class="status-strip" role="status">
+        <span><span class="dot" aria-hidden="true"></span><strong>Checkout Lunas</strong></span>
+        <span class="sep" aria-hidden="true">•</span>
+        <span>Deal disepakati di chat — dibayar pas siap, atau pas selesai</span>
+        <span class="sep" aria-hidden="true">•</span>
+        <span class="mono">Celo mainnet · Textile FX · USD₮ → IDRX</span>
+      </div>
+
+      <div class="lead">
+        <h1>Bayar seller Indonesia <span class="hl">persis sejumlah yang disepakati</span> — tanpa rekening lokal, tanpa PayPal.</h1>
+        <p>Order-nya sudah disepakati di WhatsApp atau Instagram. Halaman ini yang mengurus sisanya: seller menetapkan jumlah IDRX yang harus ia terima, buyer menyetujui satu quote final, dan receipt-nya terikat ke order itu selamanya.</p>
+      </div>
+
+      <div class="grid">
+        <!-- ============ ORDER ============ -->
+        <div>
+          <section class="card" aria-labelledby="order-title">
+            <div class="card-head">
+              <h2 id="order-title">Detail order</h2>
+              <span class="chip chip-sample">Order contoh</span>
+            </div>
+
+            <div class="type-grid" role="group" aria-label="Jenis order">
+              <button type="button" class="type-btn" id="btn-goods" aria-pressed="true">
+                <span class="t-title">📦 Pesanan barang</span>
+                <span class="t-sub">Dibayar saat seller menyatakan order <strong>siap</strong> dikirim.</span>
+              </button>
+              <button type="button" class="type-btn" id="btn-service" aria-pressed="false">
+                <span class="t-title">🛠️ Pekerjaan jasa</span>
+                <span class="t-sub">Dibayar saat buyer menyatakan pekerjaan <strong>selesai</strong> &amp; diterima.</span>
+              </button>
+            </div>
+
+            <div class="party-row">
+              <div class="party">
+                <div class="role">Seller · menerima IDRX</div>
+                <div class="name" id="seller-name">Batik Laras <span style="color:var(--muted);font-weight:500">(contoh)</span></div>
+                <div class="meta" id="seller-meta">Yogyakarta, Indonesia</div>
+              </div>
+              <div class="party-arrow" aria-hidden="true">→</div>
+              <div class="party">
+                <div class="role">Buyer · membayar USD₮</div>
+                <div class="name" id="buyer-name">Buyer contoh</div>
+                <div class="meta" id="buyer-meta">Luar negeri · wallet apa pun</div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="order-desc">Order yang disepakati di chat</label>
+              <div class="val" id="order-desc">12 pcs kemeja batik tulis, motif parang — ukuran &amp; warna sesuai foto katalog yang dikirim via WhatsApp
+                <small id="order-desc-sub">Disepakati 3 Des 2026 · pengiriman setelah pembayaran diterima</small>
+              </div>
+            </div>
+
+            <div class="trigger-box" id="trigger-box">
+              <strong id="trigger-title">Pemicu pembayaran — seller</strong>
+              <span id="trigger-text">Seller menyatakan: <em>“Order sudah siap, sesuai pesanan.”</em> Pernyataan ini membuka quote final untuk buyer. Sebelum momen ini, tidak ada yang bisa dibayar.</span>
+            </div>
+
+            <div class="field" style="margin-bottom:0">
+              <label for="amount">Jumlah yang diterima seller — ditetapkan seller, tidak berubah</label>
+              <div class="amount-input-row">
+                <input id="amount" type="text" inputmode="numeric" autocomplete="off" value="1.850.000" aria-describedby="amount-note" />
+                <span class="unit">IDRX</span>
+              </div>
+              <p class="amount-note" id="amount-note">Angka ini <strong>persis</strong> yang masuk ke wallet seller. Kurs dan fee ditanggung di sisi buyer dan ditampilkan terbuka di panel pembayaran — bukan dipotong dari seller.</p>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="how-mini-title">
+            <div class="card-head">
+              <h2 id="how-mini-title">Kenapa jumlahnya bisa persis?</h2>
+            </div>
+            <p style="margin:0;font-size:0.94rem;color:var(--muted)">Karena urutannya dibalik: seller menetapkan dulu angka IDRX finalnya, lalu quote buyer dihitung <em>dari</em> angka itu. Kalau quote berubah atau kosong saat eksekusi, pembayaran ditolak — buyer tidak pernah menyetujui invoice dari angka preview. Quote yang tampil di panel kanan adalah satu-satunya angka yang bisa dibayar, dan ia mati saat hitung mundurnya habis.</p>
+          </section>
+        </div>
+
+        <!-- ============ PAYMENT ============ -->
+        <section class="card pay-card" aria-labelledby="pay-title">
+          <div class="card-head">
+            <h2 id="pay-title">Panel pembayaran buyer</h2>
+            <span class="chip chip-lock">Mode pratinjau</span>
+          </div>
+
+          <div class="receive-hero">
+            <div class="k">Seller menerima persis</div>
+            <div class="big"><span id="receive-amount">1.850.000</span> IDRX</div>
+            <div class="sub">Dijamin dari quote yang disetujui buyer — bukan estimasi, bukan “kurang lebih”.</div>
+          </div>
+
+          <div class="quote-rows">
+            <div class="qrow">
+              <span class="k">Kurs acuan (USD₮ → IDRX)</span>
+              <span class="v">18.473,78 <small>per 1 USD₮ · dari tes live Textile FX: $1 → 18.473,78 IDRX</small></span>
+            </div>
+            <div class="qrow">
+              <span class="k">Nilai konversi</span>
+              <span class="v" id="conv-usdt">100,141930 USD₮</span>
+            </div>
+            <div class="qrow">
+              <span class="k">Fee Textile FX</span>
+              <span class="v">0,000199 USD₮</span>
+            </div>
+            <div class="qrow total">
+              <span class="k">Buyer membayar</span>
+              <span class="v" id="total-usdt">100,142129 USD₮</span>
+            </div>
+          </div>
+
+          <div class="countdown" aria-live="off">
+            <div class="countdown-top">
+              <span class="label">Quote berlaku</span>
+              <span class="time" id="countdown-time">0:45</span>
+            </div>
+            <div class="bar"><div class="bar-fill" id="bar-fill" style="width:100%"></div></div>
+            <p style="font-size:0.8rem;color:var(--muted);margin:7px 0 0">Di mode pratinjau ini, hitung mundur mendemonstrasikan masa berlaku quote dengan kurs acuan di atas. Saat pembayaran aktif, kurs diambil live dari Textile FX pada momen quote dibuat.</p>
+          </div>
+
+          <div class="quote-state expired" id="state-expired" role="alert">
+            <strong>Quote kedaluwarsa.</strong> Angka di atas tidak bisa dibayar lagi. Perbarui quote untuk mendapatkan kurs final yang baru — tidak ada pembayaran dari quote mati.
+          </div>
+          <div class="quote-state stale" id="state-stale" role="alert">
+            <strong>Jumlah order berubah.</strong> Quote lama batal. Perbarui quote agar angka buyer dihitung ulang dari jumlah IDRX yang baru.
+          </div>
+
+          <button type="button" class="btn btn-pay" id="btn-pay" disabled aria-describedby="pay-note">
+            🔒 Bayar <span id="pay-btn-amount">100,142129 USD₮</span>
+          </button>
+          <button type="button" class="btn btn-refresh" id="btn-refresh">↻ Perbarui quote</button>
+
+          <p class="pay-note" id="pay-note"><strong>Tombol bayar masih terkunci.</strong> Halaman ini berjalan dalam mode pratinjau: hitungannya memakai kurs acuan dari tes live Textile FX ($1 → 18.473,78 IDRX, fee 0,000199 USD₮) dengan presisi penuh 6 desimal — tanpa pembulatan yang menggerus jumlah seller. Pembayaran aktif setelah enrollment Loops selesai dan registrasi ERC-8004 terbit — dari halaman yang sama persis ini, tanpa dibangun ulang.</p>
+        </section>
+      </div>
+
+      <!-- ============ STEPS ============ -->
+      <section class="section" aria-labelledby="steps-title">
+        <h2 id="steps-title">Satu checkout, dua momen bayar</h2>
+        <p class="lede">Mesinnya sama untuk barang dan jasa. Yang berbeda hanya siapa yang menyatakan momennya — dan receipt-nya mencatat persis momen itu.</p>
+        <div class="steps">
+          <div class="step">
+            <div class="num">1</div>
+            <h3>Deal di chat</h3>
+            <p>Buyer dan seller sepakat soal barang atau pekerjaan di WhatsApp / Instagram, seperti biasa. Tidak ada akun marketplace, tidak ada nomor Indonesia yang dibutuhkan buyer.</p>
+          </div>
+          <div class="step">
+            <div class="num">2</div>
+            <h3>Siap / selesai dinyatakan</h3>
+            <p>Untuk barang: seller menyatakan order siap. Untuk jasa: buyer menyatakan pekerjaan diterima. Pernyataan ini yang membuka halaman order ini untuk dibayar.</p>
+          </div>
+          <div class="step">
+            <div class="num">3</div>
+            <h3>Buyer setujui quote final</h3>
+            <p>Buyer melihat kurs, fee, dan total USD₮ secara terbuka, lalu menyetujui sebelum quote-nya kedaluwarsa. Jumlah IDRX seller tidak ikut bergerak.</p>
+          </div>
+          <div class="step">
+            <div class="num">4</div>
+            <h3>Seller terima IDRX persis</h3>
+            <p>Konversi USD₮ → IDRX dieksekusi lewat Textile FX dengan tag ERC-8021. Receipt permanen terbit hanya setelah rekonsiliasi jumlahnya cocok.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ RECEIPT ============ -->
+      <section class="section" aria-labelledby="receipt-title">
+        <h2 id="receipt-title">Receipt yang bisa ditunjukkan ke siapa pun</h2>
+        <p class="lede">Setiap pembayaran menghasilkan halaman receipt permanen yang terikat ke order-nya. Status <strong>LUNAS</strong> tidak pernah tampil sebelum rekonsiliasi cocok — receipt di bawah adalah contoh tampilannya sebelum pembayaran terjadi.</p>
+        <div class="receipt-wrap">
+          <div class="receipt" aria-label="Contoh receipt">
+            <div class="r-head">
+              <div class="brand">LUNAS — RECEIPT</div>
+              <div class="sub">Contoh tampilan · order belum dibayar</div>
+            </div>
+            <div class="rrow"><span class="k">ID Order</span><span class="v" id="r-order-id">LNS-CONTOH-0001</span></div>
+            <div class="rrow"><span class="k">Jenis</span><span class="v" id="r-type">Pesanan barang</span></div>
+            <div class="rrow"><span class="k">Seller</span><span class="v">Batik Laras (contoh)</span></div>
+            <div class="rrow"><span class="k">Diterima seller</span><span class="v" id="r-receive">1.850.000 IDRX</span></div>
+            <div class="rrow"><span class="k">Dibayar buyer</span><span class="v" id="r-paid">100,142129 USD₮</span></div>
+            <div class="rrow"><span class="k">Kurs</span><span class="v">18.473,78 IDRX / USD₮</span></div>
+            <div class="rrow"><span class="k">Fee</span><span class="v">0,000199 USD₮</span></div>
+            <div class="rrow"><span class="k">Jaringan</span><span class="v">Celo mainnet</span></div>
+            <div class="r-foot" style="text-align:center">
+              <span class="lunas-stamp" id="r-stamp">MENUNGGU</span>
+              <div style="color:var(--muted);font-size:0.76rem;margin-top:10px">Stempel berubah menjadi LUNAS hanya setelah jumlah<br />yang diterima seller cocok dengan quote — hasil rekonsiliasi.</div>
+            </div>
+          </div>
+          <div class="card" style="margin:0">
+            <div class="card-head"><h2>Jalur status order</h2></div>
+            <ul class="status-flow">
+              <li class="done"><span class="sf-dot">✓</span><div><b>Order dibuat dari deal chat</b><span>Jumlah IDRX ditetapkan seller dan terkunci di halaman ini.</span></div></li>
+              <li class="done" id="sf-trigger"><span class="sf-dot">✓</span><div><b id="sf-trigger-title">Seller menyatakan order siap</b><span id="sf-trigger-sub">Quote final dibuka untuk buyer, hitung mundur berjalan.</span></div></li>
+              <li><span class="sf-dot">3</span><div><b>Buyer menyetujui &amp; membayar USD₮</b><span>Terkunci di mode pratinjau sampai enrollment selesai.</span></div></li>
+              <li><span class="sf-dot">4</span><div><b>Konversi &amp; rekonsiliasi</b><span>IDRX yang masuk ke seller dicocokkan dengan quote, angka per angka.</span></div></li>
+              <li><span class="sf-dot">5</span><div><b>Receipt LUNAS terbit</b><span>Halaman permanen — bisa diteruskan seller ke buyer, atau sebaliknya, kapan pun.</span></div></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ LIMITS ============ -->
+      <section class="section" aria-labelledby="limits-title">
+        <h2 id="limits-title">Batasnya, terus terang</h2>
+        <div class="limits" style="margin-top:16px">
+          <div class="limit-card">
+            <h3>Ini bukan escrow</h3>
+            <p>Tidak ada dana yang ditahan Lunas. Uang bergerak tepat di momen siap/selesai, dari buyer langsung terkonversi ke seller. Karena itu checkout ini dirancang untuk deal yang hubungannya sudah berjalan — langganan, repeat order, pekerjaan yang hasilnya sudah terlihat.</p>
+          </div>
+          <div class="limit-card">
+            <h3>Quote mati berarti mati</h3>
+            <p>Kurs hanya dijamin selama hitung mundur berjalan. Lewat dari itu, buyer wajib memperbarui quote dan menyetujui angka baru. Tidak ada jalan pintas, tidak ada bayar dari tangkapan layar atau preview lama.</p>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <span>Lunas — “setiap invoice, lunas.” Checkout untuk deal social-commerce Indonesia ↔ buyer luar negeri.</span>
+        <span class="mono">Textile FX · ERC-8021 · ERC-8004</span>
+      </footer>
+    </div>
+
+    <script>
+      (function () {
+        var RATE = 18473.78;        // IDRX per 1 USDT — acuan tes live Textile FX
+        var FEE = 0.000199;         // USDT
+        var QUOTE_SECONDS = 45;
+
+        var amountInput = document.getElementById('amount');
+        var receiveEl = document.getElementById('receive-amount');
+        var convEl = document.getElementById('conv-usdt');
+        var totalEl = document.getElementById('total-usdt');
+        var payBtn = document.getElementById('btn-pay');
+        var payBtnAmount = document.getElementById('pay-btn-amount');
+        var refreshBtn = document.getElementById('btn-refresh');
+        var timeEl = document.getElementById('countdown-time');
+        var barFill = document.getElementById('bar-fill');
+        var stateExpired = document.getElementById('state-expired');
+        var stateStale = document.getElementById('state-stale');
+        var rReceive = document.getElementById('r-receive');
+        var rPaid = document.getElementById('r-paid');
+
+        var remaining = QUOTE_SECONDS;
+        var timer = null;
+        var quoteValid = true;
+
+        function fmtIDRX(n) {
+          return n.toLocaleString('id-ID', { maximumFractionDigits: 0 });
+        }
+        function fmtUSDT(n) {
+          // Presisi penuh 6 desimal: total buyer harus benar-benar menutup
+          // jumlah IDRX seller + fee, tanpa sisa pembulatan.
+          return n.toLocaleString('id-ID', { minimumFractionDigits: 6, maximumFractionDigits: 6 }) + ' USD₮';
+        }
+        function parseAmount() {
+          var raw = amountInput.value.replace(/[^\d]/g, '');
+          var n = parseInt(raw, 10);
+          return isNaN(n) ? 0 : n;
+        }
+
+        function recalc() {
+          var idrx = parseAmount();
+          var conv = idrx / RATE;
+          var total = conv + FEE;
+          receiveEl.textContent = fmtIDRX(idrx);
+          convEl.textContent = fmtUSDT(conv);
+          totalEl.textContent = fmtUSDT(total);
+          payBtnAmount.textContent = fmtUSDT(total);
+          rReceive.textContent = fmtIDRX(idrx) + ' IDRX';
+          rPaid.textContent = fmtUSDT(total);
+        }
+
+        function setState(which) {
+          stateExpired.classList.toggle('show', which === 'expired');
+          stateStale.classList.toggle('show', which === 'stale');
+          if (which === 'expired') {
+            payBtn.innerHTML = '⏱ Quote kedaluwarsa — perbarui dulu';
+          } else if (which === 'stale') {
+            payBtn.innerHTML = '↻ Jumlah berubah — perbarui quote';
+          } else {
+            payBtn.innerHTML = '🔒 Bayar <span id="pay-btn-amount"></span>';
+            payBtnAmount = document.getElementById('pay-btn-amount');
+            recalc();
+          }
+        }
+
+        function tick() {
+          remaining -= 1;
+          if (remaining <= 0) {
+            remaining = 0;
+            stopTimer();
+            quoteValid = false;
+            timeEl.textContent = '0:00';
+            timeEl.classList.add('low');
+            barFill.style.width = '0%';
+            barFill.classList.add('dead');
+            setState('expired');
+            return;
+          }
+          renderTime();
+        }
+        function renderTime() {
+          var m = Math.floor(remaining / 60);
+          var s = remaining % 60;
+          timeEl.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+          timeEl.classList.toggle('low', remaining <= 10);
+          barFill.style.width = (remaining / QUOTE_SECONDS * 100) + '%';
+          barFill.classList.toggle('low', remaining <= 10);
+          barFill.classList.remove('dead');
+        }
+        function startTimer() {
+          stopTimer();
+          timer = setInterval(tick, 1000);
+        }
+        function stopTimer() {
+          if (timer) { clearInterval(timer); timer = null; }
+        }
+
+        function refreshQuote() {
+          remaining = QUOTE_SECONDS;
+          quoteValid = true;
+          setState('valid');
+          renderTime();
+          startTimer();
+          refreshBtn.textContent = '↻ Perbarui quote';
+        }
+
+        refreshBtn.addEventListener('click', refreshQuote);
+
+        amountInput.addEventListener('input', function () {
+          var idrx = parseAmount();
+          // format ribuan saat mengetik
+          if (document.activeElement === amountInput) {
+            var pos = amountInput.value.length;
+            amountInput.value = idrx ? fmtIDRX(idrx) : '';
+            amountInput.setSelectionRange(pos, pos);
+          }
+          recalc();
+          if (quoteValid) {
+            quoteValid = false;
+            stopTimer();
+            barFill.classList.add('dead');
+            setState('stale');
+          }
+        });
+
+        /* ---------- order type toggle ---------- */
+        var btnGoods = document.getElementById('btn-goods');
+        var btnService = document.getElementById('btn-service');
+        var descEl = document.getElementById('order-desc');
+        var triggerTitle = document.getElementById('trigger-title');
+        var triggerText = document.getElementById('trigger-text');
+        var rType = document.getElementById('r-type');
+        var sfTitle = document.getElementById('sf-trigger-title');
+        var sfSub = document.getElementById('sf-trigger-sub');
+
+        var MODES = {
+          goods: {
+            desc: '12 pcs kemeja batik tulis, motif parang — ukuran & warna sesuai foto katalog yang dikirim via WhatsApp<small>Disepakati 3 Des 2026 · pengiriman setelah pembayaran diterima</small>',
+            triggerTitle: 'Pemicu pembayaran — seller',
+            triggerText: 'Seller menyatakan: <em>“Order sudah siap, sesuai pesanan.”</em> Pernyataan ini membuka quote final untuk buyer. Sebelum momen ini, tidak ada yang bisa dibayar.',
+            rType: 'Pesanan barang',
+            sfTitle: 'Seller menyatakan order siap',
+            amount: '1.850.000'
+          },
+          service: {
+            desc: 'Desain logo + kemasan untuk kedai kopi, 3 konsep + revisi final — file sumber diserahkan saat pembayaran<small>Disepakati 28 Nov 2026 · pekerjaan selesai, menunggu konfirmasi buyer</small>',
+            triggerTitle: 'Pemicu pembayaran — buyer',
+            triggerText: 'Buyer menyatakan: <em>“Pekerjaan sudah saya terima dan sesuai.”</em> Pernyataan ini membuka quote final. Seller tidak bisa memicu pembayaran atas pekerjaannya sendiri.',
+            rType: 'Pekerjaan jasa',
+            sfTitle: 'Buyer menyatakan pekerjaan diterima',
+            amount: '925.000'
+          }
+        };
+
+        function setMode(mode) {
+          var d = MODES[mode];
+          btnGoods.setAttribute('aria-pressed', mode === 'goods' ? 'true' : 'false');
+          btnService.setAttribute('aria-pressed', mode === 'service' ? 'true' : 'false');
+          descEl.innerHTML = d.desc;
+          triggerTitle.textContent = d.triggerTitle;
+          triggerText.innerHTML = d.triggerText;
+          rType.textContent = d.rType;
+          sfTitle.textContent = d.sfTitle;
+          amountInput.value = d.amount;
+          recalc();
+          if (quoteValid) {
+            quoteValid = false;
+            stopTimer();
+            barFill.classList.add('dead');
+            setState('stale');
+          }
+        }
+        btnGoods.addEventListener('click', function () { setMode('goods'); });
+        btnService.addEventListener('click', function () { setMode('service'); });
+
+        /* ---------- init ---------- */
+        recalc();
+        renderTime();
+        startTimer();
+      })();
+    </script>
+  </body>
+</html>
