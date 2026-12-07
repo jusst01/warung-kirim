@@ -72,8 +72,8 @@
 
   <div class="card">
     <h2>Langkah 5 — Kirim IDRX ke Rafa Putra</h2>
-    <p><b>18.500,00 IDRX</b> ke <span class="mono">0xec34c2061aa7f45aab8d7aae98dec3353dfd425e</span> (pembayaran kerupuk). Jalankan hanya setelah swap Langkah 4 berhasil.</p>
-    <button id="btn-transfer" disabled>Kirim 18.500 IDRX ke Rafa</button>
+    <p><b>18.600,00 IDRX</b> ke <span class="mono">0xec34c2061aa7f45aab8d7aae98dec3353dfd425e</span> (pembayaran kerupuk). Jalankan hanya setelah swap Langkah 4 berhasil.</p>
+    <button id="btn-transfer" disabled>Kirim 18.600 IDRX ke Rafa</button>
     <p id="transfer-hash" class="mono"></p>
   </div>
 
@@ -126,7 +126,7 @@ const CHAIN_ID=42220, CHAIN_HEX='0xa4ec';
 const USDT='0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e';
 const IDRX='0x18Bc5bcC660cf2B9cE3cd51a404aFe1a0cBD3C22';
 const RAFA='0xec34c2061aa7f45aab8d7aae98dec3353dfd425e';
-const IDRX_AMOUNT=1850000n; // 18,500.00 IDRX (2 dp)
+const IDRX_AMOUNT=1860000n; // 18,600.00 IDRX (2 dp)
 const TAG_SUFFIX='63656c6f5f643638323466623362633863110080218021802180218021802180218021'; // celo_d6824fb3bc8c, schema 0
 
 const $=id=>document.getElementById(id);
@@ -299,7 +299,7 @@ $('btn-transfer').onclick=async()=>{
     const bal=BigInt(await call(IDRX, balCallData(account)));
     if(bal < IDRX_AMOUNT) throw new Error('Saldo IDRX belum cukup: '+bal.toString()+' atomic. Swap mungkin belum masuk — tunggu dan beri tahu Muse.');
     const data='0xa9059cbb'+pad32(RAFA.replace(/^0x/,''))+pad32(IDRX_AMOUNT.toString(16));
-    log('Mengirim 18.500,00 IDRX ke Rafa…');
+    log('Mengirim 18.600,00 IDRX ke Rafa…');
     const hash=await rpc('eth_sendTransaction',[{from:account, to:IDRX, data:data, value:'0x0'}]);
     log('Transfer terkirim: '+hash+' — menunggu receipt…');
     const r=await waitReceipt(hash);
